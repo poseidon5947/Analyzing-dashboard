@@ -92,9 +92,10 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm"><Link href="/settings#import"><Upload className="h-4 w-4" /> Import</Link></Button>
           <Button asChild variant="outline" size="sm"><Link href={`/api/export?${new URLSearchParams(params as Record<string, string>).toString()}`}><Download className="h-4 w-4" /> Export</Link></Button>
-          <ProposalQuickAdd />
+          <ProposalQuickAdd members={members.map((member) => ({ id: member.id, name: member.name, email: member.email }))} />
         </div>
       </div>
+      {param(params, "error") ? <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">{param(params, "error")}</div> : null}
 
       <Card>
         <CardContent className="pt-4">

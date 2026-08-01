@@ -26,7 +26,7 @@ export const proposalQuickAddSchema = z.object({
   budgetMax: z.coerce.number().nonnegative().optional(),
   experienceLevel: z.enum(["ENTRY", "INTERMEDIATE", "EXPERT"]),
   memberEmail: z.string().email(),
-  bidAmount: z.coerce.number().positive(),
+  bidAmount: z.coerce.number().nonnegative(),
   bidType: z.enum(["FIXED", "HOURLY"]),
   connectsSpent: z.coerce.number().int().nonnegative().optional(),
   sentAt: z.coerce.date(),

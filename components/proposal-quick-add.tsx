@@ -10,6 +10,7 @@ import { createQuickProposalAction } from "@/app/proposals/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { parseFreelancerProjectUrl } from "@/lib/freelancer-url";
 import { proposalQuickAddSchema } from "@/lib/validation";
 
 const formSchema = proposalQuickAddSchema.extend({
@@ -18,23 +19,41 @@ const formSchema = proposalQuickAddSchema.extend({
 
 type QuickAddForm = z.input<typeof formSchema>;
 
-export function ProposalQuickAdd() {
+export function ProposalQuickAdd({ members = [] }: { members?: Array<{ id: string; name: string; email: string }> }) {
   const [open, setOpen] = useState(false);
+  const [urlMessage, setUrlMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const form = useForm<QuickAddForm>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       jobUrl: "",
       title: "",
-      category: "Web Apps",
-      skills: "Next.js, React",
-      budgetType: "FIXED",
+      category: "Freelancer.com Project",
+      skills: "Freelancer.com",
+      budgetType: "UNKNOWN",
       experienceLevel: "INTERMEDIATE",
-      memberEmail: "",
+      memberEmail: members[0]?.email ?? "",
       bidType: "FIXED",
+      bidAmount: 0,
+      connectsSpent: 0,
       sentAt: new Date().toISOString().slice(0, 16)
     }
   });
+
+  function applyUrlDefaults(value: string) {
+    if (!value.trim()) {
+      setUrlMessage(null);
+      return;
+    }
+    try {
+      const parsed = parseFreelancerProjectUrl(value);
+      form.setValue("jobUrl", parsed.canonicalUrl, { shouldValidate: true });
+      if (!form.getValues("title")) form.setValue("title", parsed.title, { shouldValidate: true });
+      setUrlMessage(parsed.projectId ? `Detected Freelancer.com project ${parsed.projectId}.` : "Detected Freelancer.com project URL.");
+    } catch {
+      setUrlMessage("Only Freelancer.com project URLs are supported.");
+    }
+  }
 
   useEffect(() => {
     function handler() {
@@ -69,11 +88,27 @@ export function ProposalQuickAdd() {
             }}
             className="grid gap-3 md:grid-cols-2"
           >
-            <Field label="Job URL" error={form.formState.errors.jobUrl?.message}>
-              <Input {...form.register("jobUrl")} name="jobUrl" placeholder="https://..." />
-            </Field>
-            <Field label="Member email" error={form.formState.errors.memberEmail?.message}>
-              <Input {...form.register("memberEmail")} name="memberEmail" placeholder="maya@example.com" />
+            <div className="md:col-span-2">
+              <Field label="Freelancer.com project URL" error={form.formState.errors.jobUrl?.message}>
+                <Input
+                  {...form.register("jobUrl")}
+                  name="jobUrl"
+                  placeholder="https://www.freelancer.com/projects/..."
+                  onBlur={(event) => applyUrlDefaults(event.currentTarget.value)}
+                  onPaste={(event) => {
+                    const input = event.currentTarget;
+                    window.setTimeout(() => applyUrlDefaults(input.value), 0);
+                  }}
+                  required
+                />
+              </Field>
+              {urlMessage ? <p className="mt-1 text-xs text-muted-foreground">{urlMessage}</p> : null}
+            </div>
+            <Field label="Team member" error={form.formState.errors.memberEmail?.message}>
+              <select {...form.register("memberEmail")} name="memberEmail" className="h-9 rounded-md border bg-background px-3 text-sm" required>
+                {members.length === 0 ? <option value="">Add a team member first</option> : null}
+                {members.map((member) => <option key={member.id} value={member.email}>{member.name} - {member.email}</option>)}
+              </select>
             </Field>
             <Field label="Title" error={form.formState.errors.title?.message}>
               <Input {...form.register("title")} name="title" />

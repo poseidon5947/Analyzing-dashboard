@@ -3,34 +3,43 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { parseFreelancerProjectUrl } from "@/lib/freelancer-url";
 import { funnelStageSchema, proposalQuickAddSchema } from "@/lib/validation";
 import { toCents } from "@/lib/utils";
 
 function detectPlatformName(url: string) {
-  const hostname = new URL(url).hostname.replace(/^www\./, "");
-  if (!hostname.includes("freelancer.com")) {
-    throw new Error("Only Freelancer.com job URLs are supported in this workspace.");
-  }
+  parseFreelancerProjectUrl(url);
   return "Freelancer.com";
 }
 
 export async function createQuickProposalAction(formData: FormData) {
-  const input = proposalQuickAddSchema.parse({
-    jobUrl: formData.get("jobUrl"),
-    title: formData.get("title"),
-    category: formData.get("category"),
-    skills: formData.get("skills"),
-    budgetType: formData.get("budgetType"),
+  const jobUrl = String(formData.get("jobUrl") ?? "");
+  let parsedUrl;
+  try {
+    parsedUrl = parseFreelancerProjectUrl(jobUrl);
+  } catch {
+    redirect("/proposals?error=Only%20Freelancer.com%20project%20URLs%20are%20supported.");
+  }
+  const result = proposalQuickAddSchema.safeParse({
+    jobUrl: parsedUrl.canonicalUrl,
+    title: formData.get("title") || parsedUrl.title,
+    category: formData.get("category") || "Freelancer.com Project",
+    skills: formData.get("skills") || "Freelancer.com",
+    budgetType: formData.get("budgetType") || "UNKNOWN",
     budgetMin: formData.get("budgetMin") || undefined,
     budgetMax: formData.get("budgetMax") || undefined,
-    experienceLevel: formData.get("experienceLevel"),
+    experienceLevel: formData.get("experienceLevel") || "INTERMEDIATE",
     memberEmail: formData.get("memberEmail"),
-    bidAmount: formData.get("bidAmount"),
-    bidType: formData.get("bidType"),
-    connectsSpent: formData.get("connectsSpent") || undefined,
-    sentAt: formData.get("sentAt"),
+    bidAmount: formData.get("bidAmount") || "0",
+    bidType: formData.get("bidType") || "FIXED",
+    connectsSpent: formData.get("connectsSpent") || "0",
+    sentAt: formData.get("sentAt") || new Date(),
     coverLetterText: formData.get("coverLetterText") ?? undefined
   });
+  if (!result.success) {
+    redirect(`/proposals?error=${encodeURIComponent(result.error.issues.map((issue) => issue.message).join(" "))}`);
+  }
+  const input = result.data;
   const existingJob = await prisma.job.findUnique({ where: { url: input.jobUrl } });
   if (existingJob) {
     redirect(`/proposals?job=${encodeURIComponent(input.jobUrl)}`);
@@ -41,13 +50,13 @@ export async function createQuickProposalAction(formData: FormData) {
     update: {},
     create: {
       name: platformName,
-      baseUrl: platformName === "Direct/Referral" ? null : new URL(input.jobUrl).origin,
-      usesConnects: platformName === "Upwork" || platformName === "Freelancer.com" || platformName === "PeoplePerHour",
-      connectCostUsd: platformName === "Upwork" ? 15 : null
+      baseUrl: "https://www.freelancer.com",
+      usesConnects: true,
+      connectCostUsd: 10
     }
   });
   const member = await prisma.teamMember.findUnique({ where: { email: input.memberEmail } });
-  if (!member) throw new Error("No team member exists with that email.");
+  if (!member) redirect("/proposals?error=Select%20a%20team%20member%20before%20saving%20the%20proposal.");
 
   const job = await prisma.job.create({
     data: {
