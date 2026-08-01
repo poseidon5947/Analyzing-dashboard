@@ -1,0 +1,228 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum TeamRole {
+  BIDDER
+  DEVELOPER
+  DESIGNER
+  MANAGER
+  HYBRID
+}
+
+enum InternalTier {
+  A
+  B
+  C
+  D
+  BLACKLIST
+}
+
+enum BudgetType {
+  FIXED
+  HOURLY
+  UNKNOWN
+}
+
+enum ExperienceLevel {
+  ENTRY
+  INTERMEDIATE
+  EXPERT
+}
+
+enum BidType {
+  FIXED
+  HOURLY
+}
+
+enum LostReason {
+  NO_RESPONSE
+  PRICE
+  TIMELINE
+  SKILL_MISMATCH
+  CLIENT_CANCELLED
+  HIRED_OTHER
+  WE_DECLINED
+  OTHER
+}
+
+enum ContractStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+model TeamMember {
+  id             String     @id @default(cuid())
+  name           String
+  email          String     @unique
+  avatarUrl      String?
+  role           TeamRole
+  primarySkills  String
+  hourlyRate     Int?
+  joinedAt       DateTime
+  isActive       Boolean    @default(true)
+  notes          String?
+  proposals      Proposal[]
+  templates      CoverLetterTemplate[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model Platform {
+  id             String     @id @default(cuid())
+  name           String     @unique
+  baseUrl        String?
+  usesConnects   Boolean
+  connectCostUsd Int?
+  clients        Client[]
+  jobs           Job[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model Client {
+  id                  String       @id @default(cuid())
+  name                String?
+  companyName         String?
+  country             String
+  countryName         String
+  timezone            String?
+  platformId          String
+  platform            Platform     @relation(fields: [platformId], references: [id])
+  platformClientUrl   String?      @unique
+  jobsPosted          Int?
+  hireRate            Int?
+  totalSpentUsd       Int?
+  avgHourlyPaidUsd    Int?
+  openJobs            Int?
+  activeHires         Int?
+  paymentVerified     Boolean?
+  clientRating        Int?
+  reviewCount         Int?
+  memberSince         DateTime?
+  lastSnapshotAt      DateTime?
+  internalTier        InternalTier
+  internalNotes       String?
+  jobs                Job[]
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  @@index([platformId, country])
+  @@index([country])
+}
+
+model Job {
+  id                   String          @id @default(cuid())
+  url                  String          @unique
+  title                String
+  description          String?
+  platformId           String
+  platform             Platform        @relation(fields: [platformId], references: [id])
+  clientId             String?
+  client               Client?         @relation(fields: [clientId], references: [id])
+  category             String
+  skills               String
+  budgetType           BudgetType
+  budgetMinUsd         Int?
+  budgetMaxUsd         Int?
+  estimatedDurationWeeks Int?
+  experienceLevel      ExperienceLevel
+  postedAt             DateTime?
+  proposalCountAtBid   Int?
+  isHidden             Boolean
+  proposals            Proposal[]
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  @@index([platformId])
+  @@index([clientId])
+  @@index([category])
+}
+
+model Proposal {
+  id                    String               @id @default(cuid())
+  jobId                 String
+  job                   Job                  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  teamMemberId          String
+  teamMember            TeamMember           @relation(fields: [teamMemberId], references: [id])
+  bidAmountUsd          Int
+  bidType               BidType
+  connectsSpent         Int?
+  coverLetterTemplateId String?
+  coverLetterTemplate   CoverLetterTemplate? @relation(fields: [coverLetterTemplateId], references: [id])
+  coverLetterText       String?
+  isBoosted             Boolean
+  sentAt                DateTime
+  viewedAt              DateTime?
+  repliedAt             DateTime?
+  interviewAt           DateTime?
+  offerAt               DateTime?
+  wonAt                 DateTime?
+  lostAt                DateTime?
+  lostReason            LostReason?
+  outcomeNotes          String?
+  contract              Contract?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  @@unique([jobId, teamMemberId])
+  @@index([sentAt])
+  @@index([teamMemberId])
+  @@index([coverLetterTemplateId])
+}
+
+model Contract {
+  id                   String         @id @default(cuid())
+  proposalId           String         @unique
+  proposal             Proposal       @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  title                String
+  startedAt            DateTime
+  endedAt              DateTime?
+  status               ContractStatus
+  agreedRateUsd        Int
+  rateType             BidType
+  hoursLogged          Int?
+  totalEarnedUsd       Int
+  platformFeeUsd       Int?
+  clientFeedbackScore  Int?
+  clientFeedbackText   String?
+  ourFeedbackScore     Int?
+  repeatClient         Boolean
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+}
+
+model CoverLetterTemplate {
+  id             String       @id @default(cuid())
+  name           String
+  body           String
+  teamMemberId   String?
+  teamMember     TeamMember?  @relation(fields: [teamMemberId], references: [id])
+  isArchived     Boolean
+  proposals      Proposal[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([name, teamMemberId])
+}
+
+model ActivityLog {
+  id        String    @id @default(cuid())
+  entity    String
+  entityId  String
+  action    String
+  payload   String
+  at        DateTime
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([at])
+  @@index([entity, entityId])
+}

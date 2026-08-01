@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 42 25% 96%;
+    --foreground: 220 18% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 18% 12%;
+    --muted: 210 14% 90%;
+    --muted-foreground: 218 12% 40%;
+    --accent: 174 40% 88%;
+    --accent-foreground: 176 55% 18%;
+    --primary: 176 62% 31%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 344 65% 92%;
+    --secondary-foreground: 342 56% 24%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 18% 82%;
+    --input: 214 18% 82%;
+    --ring: 176 62% 31%;
+  }
+
+  .dark {
+    --background: 220 19% 10%;
+    --foreground: 42 27% 94%;
+    --card: 220 17% 14%;
+    --card-foreground: 42 27% 94%;
+    --muted: 218 16% 21%;
+    --muted-foreground: 215 12% 68%;
+    --accent: 176 28% 22%;
+    --accent-foreground: 168 65% 85%;
+    --primary: 174 68% 42%;
+    --primary-foreground: 220 19% 8%;
+    --secondary: 346 31% 26%;
+    --secondary-foreground: 348 66% 88%;
+    --destructive: 0 63% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 218 15% 25%;
+    --input: 218 15% 25%;
+    --ring: 174 68% 42%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    letter-spacing: 0;
+  }
+}
+
+.focus-ring {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+}
