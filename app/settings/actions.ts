@@ -3,11 +3,22 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { teamMemberSchema } from "@/lib/validation";
 
+function settingsError(message: string): never {
+  redirect(`/settings?error=${encodeURIComponent(message)}`);
+}
+
+function requiredId(formData: FormData) {
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) settingsError("Missing record id.");
+  return id;
+}
+
 export async function createTeamMemberAction(formData: FormData) {
-  const input = teamMemberSchema.parse({
+  const result = teamMemberSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
     role: formData.get("role"),
@@ -16,6 +27,10 @@ export async function createTeamMemberAction(formData: FormData) {
     joinedAt: formData.get("joinedAt"),
     notes: formData.get("notes") ?? undefined
   });
+  if (!result.success) {
+    settingsError(result.error.issues.map((issue) => issue.message).join(" "));
+  }
+  const input = result.data;
   await prisma.teamMember.create({
     data: {
       name: input.name,
@@ -32,7 +47,7 @@ export async function createTeamMemberAction(formData: FormData) {
 
 export async function createPlatformAction(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
-  if (!name) throw new Error("Platform name is required.");
+  if (!name) settingsError("Platform name is required.");
   await prisma.platform.upsert({
     where: { name },
     update: {
@@ -53,7 +68,7 @@ export async function createPlatformAction(formData: FormData) {
 export async function createTemplateAction(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
-  if (!name || !body) throw new Error("Template name and body are required.");
+  if (!name || !body) settingsError("Template name and body are required.");
   await prisma.coverLetterTemplate.create({
     data: {
       name,
@@ -62,6 +77,41 @@ export async function createTemplateAction(formData: FormData) {
       teamMemberId: String(formData.get("teamMemberId") ?? "") || null
     }
   });
+  revalidatePath("/settings");
+}
+
+export async function deleteTeamMemberAction(formData: FormData) {
+  const id = requiredId(formData);
+  const proposalCount = await prisma.proposal.count({ where: { teamMemberId: id } });
+  if (proposalCount > 0) {
+    await prisma.teamMember.update({ where: { id }, data: { isActive: false } });
+  } else {
+    await prisma.teamMember.delete({ where: { id } });
+  }
+  revalidatePath("/settings");
+}
+
+export async function deletePlatformAction(formData: FormData) {
+  const id = requiredId(formData);
+  const [jobCount, clientCount] = await Promise.all([
+    prisma.job.count({ where: { platformId: id } }),
+    prisma.client.count({ where: { platformId: id } })
+  ]);
+  if (jobCount > 0 || clientCount > 0) {
+    settingsError("This platform has linked jobs or clients, so it cannot be deleted.");
+  }
+  await prisma.platform.delete({ where: { id } });
+  revalidatePath("/settings");
+}
+
+export async function deleteTemplateAction(formData: FormData) {
+  const id = requiredId(formData);
+  const proposalCount = await prisma.proposal.count({ where: { coverLetterTemplateId: id } });
+  if (proposalCount > 0) {
+    await prisma.coverLetterTemplate.update({ where: { id }, data: { isArchived: true } });
+  } else {
+    await prisma.coverLetterTemplate.delete({ where: { id } });
+  }
   revalidatePath("/settings");
 }
 

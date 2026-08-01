@@ -11,7 +11,7 @@ export const teamMemberSchema = z.object({
   email: z.string().email(),
   role: z.enum(["BIDDER", "DEVELOPER", "DESIGNER", "MANAGER", "HYBRID"]),
   primarySkills: z.string().transform((value) => value.split(",").map((skill) => skill.trim()).filter(Boolean)),
-  hourlyRate: z.coerce.number().int().nonnegative().optional(),
+  hourlyRate: z.coerce.number().nonnegative().optional(),
   joinedAt: z.coerce.date(),
   notes: z.string().optional()
 });
