@@ -70,13 +70,7 @@ const countries: Country[] = [
 ];
 
 const platformSeeds: SeedPlatform[] = [
-  { name: "Upwork", baseUrl: "https://www.upwork.com", usesConnects: true, connectCostUsd: 15 },
-  { name: "Freelancer.com", baseUrl: "https://www.freelancer.com", usesConnects: true, connectCostUsd: 10 },
-  { name: "Fiverr", baseUrl: "https://www.fiverr.com", usesConnects: false },
-  { name: "Toptal", baseUrl: "https://www.toptal.com", usesConnects: false },
-  { name: "PeoplePerHour", baseUrl: "https://www.peopleperhour.com", usesConnects: true, connectCostUsd: 8 },
-  { name: "LinkedIn", baseUrl: "https://www.linkedin.com", usesConnects: false },
-  { name: "Direct/Referral", usesConnects: false }
+  { name: "Freelancer.com", baseUrl: "https://www.freelancer.com", usesConnects: true, connectCostUsd: 10 }
 ];
 
 const memberSeeds: Array<{ name: string; email: string; role: TeamRole; skills: string[]; hourlyRate: number }> = [
@@ -221,7 +215,7 @@ async function main() {
         teamMemberId: member.id,
         bidAmountUsd,
         bidType: job.budgetType === "HOURLY" ? "HOURLY" : "FIXED",
-        connectsSpent: job.platformId === platforms[0].id || job.platformId === platforms[1].id ? 4 + Math.floor(random() * 14) : 0,
+        connectsSpent: 4 + Math.floor(random() * 14),
         coverLetterTemplateId: template.id,
         coverLetterText: template.body,
         isBoosted: chance(0.18),

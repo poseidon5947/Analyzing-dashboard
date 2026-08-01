@@ -50,7 +50,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                     <span className="text-muted-foreground">{formatMoney(member.hourlyRate)}</span>
                     <form action={deleteTeamMemberAction}>
                       <input type="hidden" name="id" value={member.id} />
-                      <Button type="submit" variant="ghost" size="icon" title="Delete or deactivate member"><Trash2 className="h-4 w-4" /></Button>
+                      <Button type="submit" variant="ghost" size="icon" title="Delete member and their proposal history"><Trash2 className="h-4 w-4" /></Button>
                     </form>
                   </div>
                 </div>
@@ -62,7 +62,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <CardHeader><CardTitle>Platforms</CardTitle></CardHeader>
           <CardContent className="grid gap-4">
             <form action={createPlatformAction} className="grid gap-2 md:grid-cols-2">
-              <Input name="name" placeholder="Platform name" required />
+              <Input name="name" placeholder="Platform name" required defaultValue="Freelancer.com" />
               <Input name="baseUrl" placeholder="https://..." />
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="usesConnects" /> Uses connects</label>
               <Input name="connectCostUsd" type="number" step="0.01" placeholder="Connect cost" />
@@ -76,7 +76,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                     <span className="text-muted-foreground">{platform.usesConnects ? "connects" : "no connects"}</span>
                     <form action={deletePlatformAction}>
                       <input type="hidden" name="id" value={platform.id} />
-                      <Button type="submit" variant="ghost" size="icon" title="Delete platform"><Trash2 className="h-4 w-4" /></Button>
+                      <Button type="submit" variant="ghost" size="icon" title="Delete platform and linked history"><Trash2 className="h-4 w-4" /></Button>
                     </form>
                   </div>
                 </div>

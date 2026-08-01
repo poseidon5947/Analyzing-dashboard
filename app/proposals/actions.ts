@@ -8,13 +8,10 @@ import { toCents } from "@/lib/utils";
 
 function detectPlatformName(url: string) {
   const hostname = new URL(url).hostname.replace(/^www\./, "");
-  if (hostname.includes("upwork")) return "Upwork";
-  if (hostname.includes("freelancer")) return "Freelancer.com";
-  if (hostname.includes("fiverr")) return "Fiverr";
-  if (hostname.includes("toptal")) return "Toptal";
-  if (hostname.includes("peopleperhour")) return "PeoplePerHour";
-  if (hostname.includes("linkedin")) return "LinkedIn";
-  return "Direct/Referral";
+  if (!hostname.includes("freelancer.com")) {
+    throw new Error("Only Freelancer.com job URLs are supported in this workspace.");
+  }
+  return "Freelancer.com";
 }
 
 export async function createQuickProposalAction(formData: FormData) {

@@ -9,7 +9,8 @@
     "lint": "next lint",
     "test": "vitest run",
     "seed": "tsx prisma/seed.ts",
-    "migrate": "node --no-warnings scripts/apply-sqlite-schema.mjs"
+    "migrate": "node --no-warnings scripts/apply-sqlite-schema.mjs",
+    "keep-freelancer-only": "node --no-warnings scripts/keep-freelancer-only.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.1",

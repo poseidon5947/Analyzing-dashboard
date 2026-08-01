@@ -31,6 +31,7 @@ async function previewRows(rows: CsvRow[]) {
     if (!jobUrl) errors.push("job_url is required");
     if (!required(row, "job_title")) errors.push("job_title is required");
     if (!required(row, "platform")) errors.push("platform is required");
+    if (required(row, "platform").toLowerCase() !== "freelancer.com") errors.push("Only Freelancer.com rows are supported");
     if (!memberEmail) errors.push("member_email is required");
     if (!required(row, "bid_amount")) errors.push("bid_amount is required");
     if (!parseDateInput(row.sent_at)) errors.push("sent_at is required and must be a date");
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
 
   await prisma.$transaction(async (tx) => {
     for (const row of rows) {
-      const platformName = required(row, "platform");
+      const platformName = "Freelancer.com";
       const platform = await tx.platform.upsert({
         where: { name: platformName },
         update: {},

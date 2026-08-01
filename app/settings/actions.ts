@@ -48,6 +48,9 @@ export async function createTeamMemberAction(formData: FormData) {
 export async function createPlatformAction(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   if (!name) settingsError("Platform name is required.");
+  if (name.toLowerCase() !== "freelancer.com") {
+    settingsError("This workspace is configured for Freelancer.com only.");
+  }
   await prisma.platform.upsert({
     where: { name },
     update: {
@@ -82,25 +85,48 @@ export async function createTemplateAction(formData: FormData) {
 
 export async function deleteTeamMemberAction(formData: FormData) {
   const id = requiredId(formData);
-  const proposalCount = await prisma.proposal.count({ where: { teamMemberId: id } });
-  if (proposalCount > 0) {
-    await prisma.teamMember.update({ where: { id }, data: { isActive: false } });
-  } else {
-    await prisma.teamMember.delete({ where: { id } });
-  }
+  await prisma.$transaction(async (tx) => {
+    const proposals = await tx.proposal.findMany({
+      where: { teamMemberId: id },
+      select: { id: true }
+    });
+    const proposalIds = proposals.map((proposal) => proposal.id);
+    if (proposalIds.length > 0) {
+      await tx.contract.deleteMany({ where: { proposalId: { in: proposalIds } } });
+      await tx.proposal.deleteMany({ where: { id: { in: proposalIds } } });
+    }
+    await tx.coverLetterTemplate.updateMany({
+      where: { teamMemberId: id },
+      data: { teamMemberId: null }
+    });
+    await tx.teamMember.delete({ where: { id } });
+  });
   revalidatePath("/settings");
 }
 
 export async function deletePlatformAction(formData: FormData) {
   const id = requiredId(formData);
-  const [jobCount, clientCount] = await Promise.all([
-    prisma.job.count({ where: { platformId: id } }),
-    prisma.client.count({ where: { platformId: id } })
-  ]);
-  if (jobCount > 0 || clientCount > 0) {
-    settingsError("This platform has linked jobs or clients, so it cannot be deleted.");
-  }
-  await prisma.platform.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    const jobs = await tx.job.findMany({
+      where: { platformId: id },
+      select: { id: true }
+    });
+    const jobIds = jobs.map((job) => job.id);
+    if (jobIds.length > 0) {
+      const proposals = await tx.proposal.findMany({
+        where: { jobId: { in: jobIds } },
+        select: { id: true }
+      });
+      const proposalIds = proposals.map((proposal) => proposal.id);
+      if (proposalIds.length > 0) {
+        await tx.contract.deleteMany({ where: { proposalId: { in: proposalIds } } });
+        await tx.proposal.deleteMany({ where: { id: { in: proposalIds } } });
+      }
+      await tx.job.deleteMany({ where: { id: { in: jobIds } } });
+    }
+    await tx.client.deleteMany({ where: { platformId: id } });
+    await tx.platform.delete({ where: { id } });
+  });
   revalidatePath("/settings");
 }
 
